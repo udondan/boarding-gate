@@ -368,3 +368,7 @@ They only get [Dependabot secrets](https://docs.github.com/en/code-security/depe
 ## Testing
 
 The [bats tests](test/) run the action against a fake GitHub API. The [end-to-end tests](test/e2e/README.md) run it for real in a test repository: bursts of parallel pull requests, priorities and relabelling, Renovate pull requests with auto-merge and rebases, yielding to pending pull requests, pushes to main, failed, cancelled, timed out and re-run runs, and the commit statuses. They check that only one run at a time uses the resource, in the right order, and that the turn is released when it should be.
+
+## Security and contributing
+
+Report vulnerabilities as described in [SECURITY.md](https://github.com/udondan/boarding-gate/blob/main/SECURITY.md). [CONTRIBUTING.md](https://github.com/udondan/boarding-gate/blob/main/CONTRIBUTING.md) describes the tests, the end-to-end tests and the rules for changes and commits.

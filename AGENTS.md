@@ -1,22 +1,12 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: its rules for setup, tests and commits apply to agents too.
+
+@CONTRIBUTING.md
 
 ## What this is
 
-A composite GitHub Action. `action.yml` maps inputs to `INPUT_*` env vars (plus PR context like `PR_NUMBER`, `BASE_REF`, `HEAD_SHA`, `HEAD_REPO`, `UPDATE_TOKEN`) and runs `wait.sh`. All logic is in `wait.sh` (bash + `gh api` + `jq`). There is no build step and no package manager. `.github/workflows/boarding-gate.yml` is a reusable workflow (`on: workflow_call`, never runs on its own) with the recommended wait job; it calls the action with `uses: $/`, the same commit, and `test.yml` calls it on every PR as a test. README.md documents user-facing behavior; keep it, `action.yml` input descriptions, the inputs of the reusable workflow and the header comment of `wait.sh` in sync when behavior changes. The mermaid flow diagram under "How it works" in README.md shows the main loop of `wait.sh`: update it in the same change whenever a step, exit, wait condition or path through the loop changes (forks and `run-id` runs included), so it always matches the code. The same goes for the sequence diagram under "Pull requests from forks", which shows how a fork's run and the `workflow_run` run with `run-id` hand over the turn.
-
-## Commands
-
-Tool versions are pinned in `mise.toml` (bats, ruby, shellcheck, actionlint, zizmor), gem versions in `Gemfile`. These are what CI (`.github/workflows/test.yml`) runs:
-
-- Tests: `bats test/`
-- Single test: `bats test/wait.bats -f "takes the turn when it is free"` (`-f` is a regex on the test name)
-- Coverage: `bundle install`, then `bundle exec bashcov -- test/coverage.sh` (on macOS add `--bash-path "$(command -v bash)"`, bashcov defaults to `/bin/bash` 3.2). Writes `coverage/index.html` and `coverage/coverage.xml`, which CI uploads to Codecov. Only `wait.sh` is traced and counted, see `test/coverage.sh` and `.simplecov`. Coverage is 100%, `test/check-coverage.sh` fails the `test` job otherwise and lists the uncovered lines (bashcov ignores SimpleCov's `minimum_coverage`; Codecov isn't a required check, it never reports on pull requests that skip the tests): avoid commands continued with a trailing `\` in `wait.sh`, bashcov counts their first line as never run. Put long jq programs and fixed arguments into variables instead (like `queue_query` and `queue_args`).
-- Lint: `shellcheck -x wait.sh test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh`
-- Workflow lint: `actionlint` (also shellchecks every `run:` block), `actionlint test/e2e/template/.github/workflows/*.yml` and `zizmor .`. actionlint doesn't know `$/` yet, `.github/actionlint.yaml` ignores those two errors.
-
-In `test.yml` every job waits for the `Queue` job (the reusable workflow of this commit) and fails if it failed, so nothing runs in parallel while another run holds the turn. On pull requests, `shellcheck` and `test` only run if the `changes` job (`dorny/paths-filter`) found a change in `wait.sh`, `action.yml`, `test/`, the Gemfiles, `mise.toml`, `codecov.yml`, `.simplecov` or `test.yml`; add new files the tests depend on to that filter. Workflow lint always runs.
+A composite GitHub Action. `action.yml` maps inputs to `INPUT_*` env vars (plus PR context like `PR_NUMBER`, `BASE_REF`, `HEAD_SHA`, `HEAD_REPO`, `UPDATE_TOKEN`) and runs `wait.sh`. All logic is in `wait.sh` (bash + `gh api` + `jq`). `.github/workflows/boarding-gate.yml` is a reusable workflow (`on: workflow_call`, never runs on its own) with the recommended wait job; it calls the action with `uses: $/`, the same commit, and `test.yml` calls it on every PR as a test.
 
 ## How wait.sh works
 
@@ -35,15 +25,7 @@ In `test.yml` every job waits for the `Queue` job (the reusable workflow of this
 
 Tests run the real `wait.sh` against a file-backed fake GitHub API:
 
-- `test/bin/gh` is put first on `PATH` and answers `gh api` / `gh pr update-branch` from state files in `$FAKE_STATE`. Any call it doesn't know is logged as `UNHANDLED` and fails the test in `teardown`, so **a new API call in wait.sh needs a matching case in `test/bin/gh`**.
+- `test/bin/gh` is put first on `PATH` and answers `gh api` / `gh pr update-branch` from state files in `$FAKE_STATE`. Any call it doesn't know is logged as `UNHANDLED` and fails the test in `teardown`.
 - `test/lib/fake-sleep.bash` is injected via `BASH_ENV` and replaces `sleep` and `wait` (wait.sh sleeps with `pause`, `sleep n & wait $!`, so the INT/TERM trap runs right away): it advances `SECONDS` instead of waiting, runs per-tick scripts, and aborts after `FAKE_MAX_TICKS` (default 100) sleeps. With `FAKE_REAL_SLEEP` it really sleeps, for signal tests.
 - `test/lib/state.bash` documents the state layout and has the builders (`add_run`, `add_pr`, `set_pr`, `complete_run`, `hold_lock`, `set_behind`, `fail_api`, `at_tick`, `stop_at_tick`, `on_api`). Use `at_tick <n> '<code>'` to change the world during wait.sh's nth sleep.
 - `test/helpers.bash` sets the default env (this run is id 100 of PR 1, workflow `test.yml`) and assertions (`assert_locks`, `assert_holds`, `assert_last_commit_status`, `count_calls`, ...). Run the script with `run_wait`.
-
-## Releases
-
-release-please (`release-type: simple`) builds CHANGELOG.md and tags from conventional commits on main; the workflow then moves the major tag (`v1`) that users reference. Every Monday `automerge-schedule.yml` rebases the open release PR and turns on auto-merge, so releases go out weekly without manual steps. PRs are squash-merged and the PR title must be a conventional commit (checked by `pr-conventional-title.yml`), since it becomes the commit release-please reads.
-
-## End-to-end tests
-
-`test/e2e/` runs the action for real in the throwaway repository `udondan/boarding-gate-e2e`: scenarios open parallel pull requests, an observer records lock refs, runs and pull requests, and an analyzer checks mutual exclusion, order, release and commit statuses. Not run on pull requests, a scenario takes 3 to 15 minutes, all about 1.5 hours: run `test/e2e/run.sh --ref <ref>` locally or start the workflow `e2e.yml` (`gh workflow run e2e.yml -f ref=<ref>`, needs the secret `E2E_TOKEN`). See `test/e2e/README.md`. A behavior change that the bats tests can't show (API timing, auto-merge, rebases with a token, cancellation) should get a scenario there.
