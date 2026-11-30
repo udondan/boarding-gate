@@ -73,7 +73,7 @@ Commit messages and pull request titles follow [Conventional Commits](https://ww
 - `build(deps):` for updates of dependencies that ship to users, like an action the reusable workflow uses.
 - `docs:` for documentation only.
 
-Pull requests are merged by squash or rebase. A squash merge uses the pull request title as the commit message, and a rebase merge keeps every commit, so the title and every commit must be conventional commits. `.github/workflows/pr-conventional-title.yml` checks the title.
+Pull requests are merged by squash, with the pull request title as the commit message, so the title must be a conventional commit. `.github/workflows/pr-conventional-title.yml` checks the title.
 
 ## Releases
 
