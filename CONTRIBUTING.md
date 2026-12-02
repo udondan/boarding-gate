@@ -47,7 +47,7 @@ actionlint also runs shellcheck over every `run:` block.
 
 `test.yml` runs on every pull request. Its first job waits for the turn with the reusable workflow of the same commit, so the action tests itself, and every other job waits for it. shellcheck and the tests only run if a pull request changes `wait.sh`, `action.yml`, `test/`, the Gemfiles, `mise.toml`, `codecov.yml`, `.simplecov` or `test.yml`. Add new files the tests depend on to the `changes` filter in `test.yml`.
 
-CodeQL (`.github/workflows/codeql.yml`) analyzes the workflows and the action from `test.yml`, only when its `codeql-actions` filter matches. The `required` job covers it: a skipped analysis passes, and an analysis fails on an alert of severity `error` or of security severity high or above. CodeQL has no shell analysis, and the repository has no Ruby code besides the Gemfile, so `actions` is the only language.
+CodeQL (`.github/workflows/codeql.yml`) analyzes the workflows and the action from `test.yml`, only when its `codeql-actions` filter matches. The `required` job covers it: a skipped analysis passes, and an analysis fails on an open alert of severity `error` or of security severity high or above. Fix such an alert, or dismiss a false positive on GitHub with its reason (for example "used in tests"): a dismissed alert no longer blocks. CodeQL has no shell analysis, and the repository has no Ruby code besides the Gemfile, so `actions` is the only language.
 
 ## End-to-end tests
 
