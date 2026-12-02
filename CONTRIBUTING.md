@@ -47,6 +47,8 @@ actionlint also runs shellcheck over every `run:` block.
 
 `test.yml` runs on every pull request. Its first job waits for the turn with the reusable workflow of the same commit, so the action tests itself, and every other job waits for it. shellcheck and the tests only run if a pull request changes `wait.sh`, `action.yml`, `test/`, the Gemfiles, `mise.toml`, `codecov.yml`, `.simplecov` or `test.yml`. Add new files the tests depend on to the `changes` filter in `test.yml`.
 
+CodeQL (`.github/workflows/codeql.yml`) analyzes the workflows and the action from `test.yml`, only when its `codeql-actions` filter matches. The `required` job covers it: a skipped analysis passes, and an analysis fails on an alert of severity `error` or of security severity high or above. CodeQL has no shell analysis, and the repository has no Ruby code besides the Gemfile, so `actions` is the only language.
+
 ## End-to-end tests
 
 `test/e2e/` runs the action for real in a throwaway public repository: parallel pull requests, auto-merge, rebases with a token, cancellation and commit statuses. A change of behavior that the bats tests can't show (API timing, auto-merge, rebases, cancellation) should get a scenario there.

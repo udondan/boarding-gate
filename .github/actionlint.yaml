@@ -6,7 +6,7 @@ paths:
       - 'specifying action "\$/" in invalid format'
   .github/workflows/test.yml:
     ignore:
-      - 'reusable workflow call "\$/\.github/workflows/boarding-gate\.yml"'
+      - 'reusable workflow call "\$/\.github/workflows/(boarding-gate|codeql)\.yml"'
   .github/workflows/boarding-gate-forks.yml:
     ignore:
       - 'reusable workflow call "\$/\.github/workflows/boarding-gate\.yml"'
