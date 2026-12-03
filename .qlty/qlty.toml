@@ -62,6 +62,24 @@ default = true
 [[plugin]]
 name = "shellcheck"
 
+# Shell is the main content (wait.sh, the hooks and the test scripts), so
+# format it alongside shellcheck. shfmt only formats; unlike shellcheck it
+# never follows `source`, so the reason test/** is excluded from shellcheck
+# (SC1091, unseen sourced variables) does not apply, and shfmt lints every
+# shell file.
+[[plugin]]
+name = "shfmt"
+
+[[plugin]]
+name = "yamllint"
+
+[[plugin]]
+name = "markdownlint"
+
+# Secret scanning of the repository history and working tree.
+[[plugin]]
+name = "gitleaks"
+
 # qlty runs shellcheck per file, so it can't follow `source` the way the
 # dedicated `shellcheck -x` CI job does (that job passes every file at once).
 # For the test scripts, which source siblings, that only yields SC1091 noise
@@ -71,3 +89,58 @@ name = "shellcheck"
 [[exclude]]
 plugins = ["shellcheck"]
 file_patterns = ["test/**"]
+
+# The workflows under test/e2e/template are fixtures: deliberately user-style
+# example workflows the end-to-end run installs into a throwaway repository,
+# not source of this project. yamllint's house style (document start, inline
+# comment spacing, line length) shouldn't reshape what they demonstrate;
+# actionlint already validates them (see test.yml). Skip yamllint there.
+[[exclude]]
+plugins = ["yamllint"]
+file_patterns = ["test/e2e/template/**"]
+
+# release-please owns CHANGELOG.md and regenerates it, so don't let markdownlint
+# rewrite it: it keeps the blank lines around each version heading (MD012) and
+# repeats the "Features"/"Bug Fixes" headings across releases (MD024).
+[[exclude]]
+plugins = ["markdownlint"]
+file_patterns = ["CHANGELOG.md"]
+
+# Line length is not enforced in this project's prose or its GitHub Actions
+# workflows; both wrap by meaning, not at a column. Pure style.
+[[triage]]
+match.rules = ["markdownlint:MD013", "yamllint:line-length"]
+set.ignored = true
+
+# GitHub Actions workflows use the `on:` key, which yamllint reads as the
+# boolean `true`; this is unavoidable and expected.
+[[triage]]
+match.rules = ["yamllint:truthy"]
+set.ignored = true
+
+# The workflows keep a single space before inline comments (`# ...`), the house
+# style across the repository; yamllint wants two. Pure style.
+[[triage]]
+match.rules = ["yamllint:comments"]
+set.ignored = true
+
+# Several YAML files (action.yml, codecov.yml, .github/actionlint.yaml) omit the
+# `---` document start. Requiring it, especially on action.yml, is atypical;
+# pure style.
+[[triage]]
+match.rules = ["yamllint:document-start"]
+set.ignored = true
+
+# The README header uses inline HTML (centered badges and logo) that Markdown
+# can't express; this is the standard pattern for a project README.
+[[triage]]
+match.rules = ["markdownlint:MD033"]
+set.ignored = true
+
+# The scenario table in test/e2e/README.md has a few rows whose description is
+# longer than the others. Padding every row to the longest would make the
+# source lines very long for no gain; the table is intentional as written.
+[[triage]]
+match.rules = ["markdownlint:MD060"]
+match.file_patterns = ["test/e2e/README.md"]
+set.ignored = true

@@ -21,36 +21,36 @@ repo="repos/$GITHUB_REPOSITORY"
 ref="e2e-resource/$resource"
 
 take() {
-  local tree out other message
-  tree=$(gh api "$repo/git/commits/$HEAD_SHA" --jq .tree.sha)
-  commit=$(gh api "$repo/git/commits" -f message="e2e-resource: run $GITHUB_RUN_ID, pull request ${PR_NUMBER:-none}" -f tree="$tree" --jq .sha)
+	local tree out other message
+	tree=$(gh api "$repo/git/commits/$HEAD_SHA" --jq .tree.sha)
+	commit=$(gh api "$repo/git/commits" -f message="e2e-resource: run $GITHUB_RUN_ID, pull request ${PR_NUMBER:-none}" -f tree="$tree" --jq .sha)
 
-  if ! out=$(gh api "$repo/git/refs" -f ref="refs/$ref" -f sha="$commit" --silent 2>&1); then
-    if [[ "$out" == *"HTTP 422"* ]]; then
-      other=$(gh api "$repo/git/ref/$ref" --jq .object.sha)
-      message=$(gh api "$repo/git/commits/$other" --jq .message || true)
-      gh api "$repo/git/refs" -f ref="refs/e2e-resource/overlap-$GITHUB_RUN_ID" -f sha="$commit" --silent || true
-      echo "::error::OVERLAP: resource $resource is already used by: $message"
-      exit 1
-    fi
-    echo "::error::Taking resource $resource failed: $out"
-    exit 1
-  fi
+	if ! out=$(gh api "$repo/git/refs" -f ref="refs/$ref" -f sha="$commit" --silent 2>&1); then
+		if [[ $out == *"HTTP 422"* ]]; then
+			other=$(gh api "$repo/git/ref/$ref" --jq .object.sha)
+			message=$(gh api "$repo/git/commits/$other" --jq .message || true)
+			gh api "$repo/git/refs" -f ref="refs/e2e-resource/overlap-$GITHUB_RUN_ID" -f sha="$commit" --silent || true
+			echo "::error::OVERLAP: resource $resource is already used by: $message"
+			exit 1
+		fi
+		echo "::error::Taking resource $resource failed: $out"
+		exit 1
+	fi
 }
 
 release() {
-  # Delete the ref only while it is still ours.
-  local current
-  current=$(gh api "$repo/git/ref/$ref" --jq .object.sha 2>/dev/null || true)
-  if [ "$current" = "$commit" ]; then
-    gh api -X DELETE "$repo/git/refs/$ref" --silent || true
-  fi
+	# Delete the ref only while it is still ours.
+	local current
+	current=$(gh api "$repo/git/ref/$ref" --jq .object.sha 2>/dev/null || true)
+	if [ "$current" = "$commit" ]; then
+		gh api -X DELETE "$repo/git/refs/$ref" --silent || true
+	fi
 }
 trap 'exit 130' INT TERM
 
 if [ "${READ_ONLY:-false}" != true ]; then
-  take
-  trap release EXIT
+	take
+	trap release EXIT
 fi
 
 echo "Using resource $resource for $seconds seconds."
@@ -59,7 +59,7 @@ sleep "$seconds" &
 wait "$!"
 
 if [ -f fail-deploy ]; then
-  echo "::error::Failing on purpose: fail-deploy exists."
-  exit 1
+	echo "::error::Failing on purpose: fail-deploy exists."
+	exit 1
 fi
 echo "Done."

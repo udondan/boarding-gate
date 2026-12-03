@@ -12,8 +12,8 @@ configure DEPLOY_SECONDS=30
 # Waits for these jobs only, the observer runs in the background too.
 jobs=()
 for i in 1 2 3 4 5 6; do
-  plain_pr "burst-$i" >"$RESULTS/pr-$i" &
-  jobs+=($!)
+	plain_pr "burst-$i" >"$RESULTS/pr-$i" &
+	jobs+=($!)
 done
 wait "${jobs[@]}"
 prs=$(cat "$RESULTS"/pr-*)
@@ -23,7 +23,7 @@ scenario_finish
 
 expect_jq turns "all 6 pull requests took the turn once" '[.turns[] | select(.workflow == "pipeline.yml")] | length == 6'
 for pr in $prs; do
-  expect_final_status "$pr" '^success Took the turn'
+	expect_final_status "$pr" '^success Took the turn'
 done
 expect_jq positions "statuses showed the place in the queue" '[.runs[].statuses[].description | test("^Position [2-6] of [2-6] \\(weight 0\\)\\. Turn held by #[0-9]+\\.$")] | any'
 scenario_end

@@ -12,16 +12,16 @@ scenario_start 06-renovate-storm
 configure DEPLOY_SECONDS=30 USE_UPDATE_TOKEN=true
 
 open_auto_merge() {
-  local pr
-  pr=$(renovate_pr "$1")
-  auto_merge "$pr" >&2
-  echo "$pr"
+	local pr
+	pr=$(renovate_pr "$1")
+	auto_merge "$pr" >&2
+	echo "$pr"
 }
 # Waits for these jobs only, the observer runs in the background too.
 jobs=()
 for i in 1 2 3 4 5 6; do
-  open_auto_merge "$i" >"$RESULTS/pr-$i" &
-  jobs+=($!)
+	open_auto_merge "$i" >"$RESULTS/pr-$i" &
+	jobs+=($!)
 done
 wait "${jobs[@]}"
 # shellcheck disable=SC2046 # one number per file

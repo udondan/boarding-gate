@@ -12,8 +12,8 @@ max_gap=${2:-180}
 here=$(cd "$(dirname "$0")" && pwd)
 
 jq -n --slurpfile snaps "$dir/snapshots.jsonl" --slurpfile final "$dir/final.json" \
-  --slurpfile config "$dir/config.json" --argjson max_gap "$max_gap" \
-  -f "$here/analyze.jq" >"$dir/report.json"
+	--slurpfile config "$dir/config.json" --argjson max_gap "$max_gap" \
+	-f "$here/analyze.jq" >"$dir/report.json"
 
 echo "Turns:"
 jq -r '.turns[] | "  \(.t)  lock \(.workflow)/\(.n)  \(if .pr then "#\(.pr)" else "main" end)  weight \(.weight)  run \(.run)"' "$dir/report.json"

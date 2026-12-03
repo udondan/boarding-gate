@@ -8,9 +8,9 @@ source "$(dirname "$0")/../lib.sh"
 
 # The newest run of the pull request's head commit passed.
 run_passed() {
-  local id
-  id=$(pr_run "$1")
-  [ -n "$id" ] && [ "$(gh api "$R/actions/runs/$id" --jq '"\(.status) \(.conclusion)"')" = "completed success" ]
+	local id
+	id=$(pr_run "$1")
+	[ -n "$id" ] && [ "$(gh api "$R/actions/runs/$id" --jq '"\(.status) \(.conclusion)"')" = "completed success" ]
 }
 head_changed() { [ "$(head_sha "$1")" != "$2" ]; }
 

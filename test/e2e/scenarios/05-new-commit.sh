@@ -26,8 +26,8 @@ scenario_finish
 
 expect_turn_order "$holder" "$b" "$a"
 expect_jq old-run-cancelled "the run of the old commit of #$a was cancelled while waiting" --arg sha "$old_sha" \
-  '[.runs[] | select(.head_sha == $sha) | .wait_conclusion == "cancelled"] | any'
+	'[.runs[] | select(.head_sha == $sha) | .wait_conclusion == "cancelled"] | any'
 expect_jq old-status "the old commit of #$a ended cancelled or outdated" --arg sha "$old_sha" \
-  '[.runs[] | select(.head_sha == $sha) | .statuses | last | "\(.state) \(.description)" | test("^(error Cancelled while waiting for the turn|failure Outdated, a newer commit of #[0-9]+ is tested)\\.$")] | any'
+	'[.runs[] | select(.head_sha == $sha) | .statuses | last | "\(.state) \(.description)" | test("^(error Cancelled while waiting for the turn|failure Outdated, a newer commit of #[0-9]+ is tested)\\.$")] | any'
 expect_final_status "$a" '^success Took the turn'
 scenario_end
