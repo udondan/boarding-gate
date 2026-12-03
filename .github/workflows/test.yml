@@ -62,6 +62,7 @@ jobs:
               - .github/scripts/check-codeql-results.sh
             code:
               - wait.sh
+              - .githooks/**
               - action.yml
               - test/**
               - Gemfile
@@ -90,7 +91,7 @@ jobs:
           install_args: shellcheck
 
       - name: Lint wait.sh and tests
-        run: shellcheck -x wait.sh test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
+        run: shellcheck -x wait.sh .githooks/pre-commit .githooks/install test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
 
   test:
     needs: [boarding-gate, changes]
@@ -162,6 +163,48 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # zizmor checks the actions online
 
+  # qlty lints wait.sh with its plugins and reports code smells. It always
+  # runs, every file, and fails a pull request that adds a new smell compared
+  # to main. shellcheck stays: qlty adds to it, it doesn't replace it.
+  qlty:
+    needs: boarding-gate
+    # Fail instead of skip if boarding-gate failed, see the changes job.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check turn
+        if: needs.boarding-gate.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install qlty
+        uses: qltysh/qlty-action/install@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
+
+      - name: Lint via qlty plugins
+        run: qlty check --all
+
+      - name: Report code smells
+        if: github.event_name != 'pull_request'
+        run: qlty smells --all --no-snippets
+
+      - name: Report new code smells
+        if: github.event_name == 'pull_request'
+        run: qlty smells --upstream origin/main --no-snippets
+
+      - name: Fail on new code smells
+        if: github.event_name == 'pull_request'
+        run: |
+          count=$(qlty smells --upstream origin/main --json --quiet 2>/dev/null | jq length)
+          if [ "$count" -gt 0 ]; then
+            echo "::error::qlty found $count new code smell(s) compared to main"
+            exit 1
+          fi
+
   # Each analysis only runs if its files changed. Skipped if boarding-gate or changes failed or was
   # cancelled; the required job fails on those anyway.
   codeql:
@@ -179,7 +222,7 @@ jobs:
 
   # The only test check the ruleset requires, whatever jobs are added later.
   required:
-    needs: [boarding-gate, changes, shellcheck, test, actions, codeql]
+    needs: [boarding-gate, changes, shellcheck, test, actions, qlty, codeql]
     if: always()
     runs-on: ubuntu-latest
     steps:

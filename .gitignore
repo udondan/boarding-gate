@@ -2,3 +2,9 @@ coverage/
 .bundle/
 vendor/bundle/
 test/e2e/results/
+
+# Local qlty cache links
+.qlty/logs
+.qlty/out
+.qlty/plugin_cachedir
+.qlty/results

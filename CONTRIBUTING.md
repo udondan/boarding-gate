@@ -2,12 +2,20 @@
 
 ## Setup
 
-There is no build step and no package manager. The tools CI uses are pinned in `mise.toml` (actionlint, bats, ruby, shellcheck, zizmor), the gems for coverage in `Gemfile`:
+There is no build step and no package manager. The tools CI uses are pinned in `mise.toml` (actionlint, bats, [qlty](https://docs.qlty.sh/cli/quickstart), ruby, shellcheck, zizmor), the gems for coverage in `Gemfile`:
 
 ```sh
 mise install
 bundle install
 ```
+
+Install the git hooks so the qlty checks of CI run before each commit:
+
+```sh
+.githooks/install
+```
+
+It symlinks `.githooks/pre-commit` into the git hooks directory. The hook runs `qlty check --all` and blocks the commit on a code smell that is new against `origin/main`, like CI. It needs `qlty` (from `mise install`) and `jq` on the `PATH`.
 
 ## Tests
 
@@ -35,13 +43,15 @@ On macOS add `--bash-path "$(command -v bash)"` after `bashcov`, since bashcov d
 CI runs:
 
 ```sh
-shellcheck -x wait.sh test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
+shellcheck -x wait.sh .githooks/pre-commit .githooks/install test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
 actionlint
 actionlint test/e2e/template/.github/workflows/*.yml
 zizmor .
+qlty check --all
+qlty smells --upstream origin/main --no-snippets
 ```
 
-actionlint also runs shellcheck over every `run:` block.
+actionlint also runs shellcheck over every `run:` block. qlty lints `wait.sh` with its plugins and reports code smells (complexity, duplication); CI fails a pull request that adds a new smell against main. The pre-commit hook runs the same qlty checks (see [Setup](#setup)).
 
 ## CI
 

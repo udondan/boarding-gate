@@ -9,6 +9,7 @@
 [![Marketplace](https://img.shields.io/badge/marketplace-boarding--gate-blue?logo=github)](https://github.com/marketplace/actions/boarding-gate)
 [![Test](https://github.com/udondan/boarding-gate/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/udondan/boarding-gate/actions/workflows/test.yml?query=branch%3Amain)
 [![Coverage](https://codecov.io/gh/udondan/boarding-gate/graph/badge.svg)](https://codecov.io/gh/udondan/boarding-gate)
+[![Maintainability](https://qlty.sh/gh/udondan/projects/boarding-gate/maintainability.svg)](https://qlty.sh/gh/udondan/projects/boarding-gate)
 [![License](https://img.shields.io/github/license/udondan/boarding-gate)](LICENSE)
 
 GitHub Action that queues the runs of a workflow so only one run at a time uses shared resources (test stacks, environments), without cancelling pending runs the way a `concurrency` group does by default. Runs are ordered by the labels of their pull requests, so for example your own pull requests are tested before dependency updates, and release pull requests last. See [Alternatives](#alternatives) for when merge queue fits better.
