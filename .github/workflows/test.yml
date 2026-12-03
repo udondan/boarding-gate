@@ -163,9 +163,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # zizmor checks the actions online
 
-  # qlty lints wait.sh with its plugins and reports code smells. It always
-  # runs, every file, and fails a pull request that adds a new smell compared
-  # to main. shellcheck stays: qlty adds to it, it doesn't replace it.
+  # qlty lints wait.sh and the scripts with its plugins (shellcheck) and
+  # reports code smells. It always runs, every file, and fails a pull request
+  # that adds a new smell compared to main. The dedicated shellcheck job stays:
+  # qlty adds to it, it doesn't replace it.
+  #
+  # qlty's smell analyzer (complexity, duplication) has no Bash support, so the
+  # smell steps don't gate wait.sh today; `qlty check` (shellcheck) is what
+  # catches regressions in it. The smell steps are kept so they cover any
+  # non-Bash code added later without a workflow change.
   qlty:
     needs: boarding-gate
     # Fail instead of skip if boarding-gate failed, see the changes job.

@@ -58,3 +58,16 @@ mode = "block"
 [[source]]
 name = "default"
 default = true
+
+[[plugin]]
+name = "shellcheck"
+
+# qlty runs shellcheck per file, so it can't follow `source` the way the
+# dedicated `shellcheck -x` CI job does (that job passes every file at once).
+# For the test scripts, which source siblings, that only yields SC1091 noise
+# and the unused/misspelled-variable findings that follow from not seeing the
+# sourced file. The -x job keeps linting them in full; skip qlty's shellcheck
+# there. wait.sh and standalone scripts stay in qlty's shellcheck.
+[[exclude]]
+plugins = ["shellcheck"]
+file_patterns = ["test/**"]
