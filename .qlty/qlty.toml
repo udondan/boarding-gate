@@ -80,6 +80,10 @@ name = "markdownlint"
 [[plugin]]
 name = "gitleaks"
 
+# rubocop is deliberately not enabled: there is no Ruby source code, the Gemfile
+# only installs bashcov/simplecov for shell coverage. The exception is recorded
+# in .github/project-control-panel.json.
+
 # qlty runs shellcheck per file, so it can't follow `source` the way the
 # dedicated `shellcheck -x` CI job does (that job passes every file at once).
 # For the test scripts, which source siblings, that only yields SC1091 noise
