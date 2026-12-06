@@ -1,7 +1,0 @@
-{
-  "exceptions": {
-    "lint": {
-      "rubocop": "No Ruby source code; the Gemfile only installs bashcov/simplecov for shell coverage, so a Ruby linter is deliberately not enabled"
-    }
-  }
-}

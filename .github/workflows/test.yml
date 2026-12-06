@@ -91,7 +91,7 @@ jobs:
           install_args: shellcheck
 
       - name: Lint wait.sh and tests
-        run: shellcheck -x wait.sh .githooks/pre-commit .githooks/install test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
+        run: shellcheck -x wait.sh .githooks/pre-commit test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
 
   test:
     needs: [boarding-gate, changes]

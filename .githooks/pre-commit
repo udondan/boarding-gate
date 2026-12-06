@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
-# Runs the qlty checks of CI before a commit, so findings show up locally
-# instead of on the pull request. Install with `.githooks/install`.
+# Runs the fast checks of CI before a commit (shellcheck, actionlint, zizmor,
+# qlty), so findings show up locally instead of on the pull request. Install
+# with `mise run hooks`.
 set -euo pipefail
 
+if ! command -v mise >/dev/null; then
+    echo "mise is not installed, see https://mise.jdx.dev" >&2
+    exit 1
+fi
 if ! command -v qlty >/dev/null; then
     echo "qlty is not installed, see https://docs.qlty.sh/cli/quickstart" >&2
     exit 1
 fi
+if ! command -v jq >/dev/null; then
+    echo "jq is not installed, see https://jqlang.org/download/" >&2
+    exit 1
+fi
+
+# Like CI (test.yml), in the version of mise.toml. Keep the file list in step.
+mise exec -- shellcheck -x wait.sh .githooks/pre-commit test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
 
 qlty check --all
 
@@ -17,4 +29,14 @@ if [ "$smells" -gt 0 ]; then
     qlty smells --upstream "$upstream" --no-snippets
     echo "qlty found $smells new code smell(s) compared to $upstream" >&2
     exit 1
+fi
+
+# Like CI: actionlint (with shellcheck) and zizmor, when the commit changes the
+# workflows or the tool versions. zizmor runs offline here; CI also runs its
+# online audits.
+staged=$(git diff --cached --name-only)
+if grep -qE '^\.github/|^test/e2e/template/\.github/|^mise\.toml$' <<<"$staged"; then
+    mise exec -- actionlint
+    mise exec -- actionlint test/e2e/template/.github/workflows/*.yml
+    mise exec -- zizmor --offline --quiet .
 fi

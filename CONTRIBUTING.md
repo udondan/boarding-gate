@@ -9,13 +9,19 @@ mise install
 bundle install
 ```
 
-Install the git hooks so the qlty checks of CI run before each commit:
+Install the git hooks so the fast checks of CI run before each commit:
 
 ```sh
-.githooks/install
+mise run hooks
 ```
 
-It symlinks `.githooks/pre-commit` into the git hooks directory. The hook runs `qlty check --all` and blocks the commit on a code smell that is new against `origin/main`, like CI. It needs `qlty` (from `mise install`) and `jq` on the `PATH`.
+It symlinks every file of `.githooks/` into the git hooks directory shared by all worktrees. Never bypass the hooks with `--no-verify`. The `pre-commit` hook runs:
+
+- `shellcheck` over the scripts, as in `test.yml`,
+- `qlty check --all`, and blocks the commit on a code smell that is new against `origin/main`, like CI,
+- `actionlint` and `zizmor --offline`, when the commit changes `.github/`, `test/e2e/template/.github/` or `mise.toml`.
+
+It needs `mise`, `qlty` (from `mise install`) and [jq](https://jqlang.org/download/) on the `PATH`. The slow checks (tests with coverage, CodeQL) only run in CI.
 
 ## Tests
 
@@ -43,7 +49,7 @@ On macOS add `--bash-path "$(command -v bash)"` after `bashcov`, since bashcov d
 CI runs:
 
 ```sh
-shellcheck -x wait.sh .githooks/pre-commit .githooks/install test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
+shellcheck -x wait.sh .githooks/pre-commit test/bin/gh test/lib/*.bash test/helpers.bash test/wait.bats test/coverage.sh test/check-coverage.sh test/e2e/*.sh test/e2e/scenarios/*.sh test/e2e/template/scripts/*.sh
 actionlint
 actionlint test/e2e/template/.github/workflows/*.yml
 zizmor .
