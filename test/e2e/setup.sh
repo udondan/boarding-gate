@@ -76,7 +76,7 @@ gh label create urgent -R "$E2E_REPO" --color d73a4a --force >/dev/null
 
 configure "${DEFAULT_VARS[@]}" "LABEL_WEIGHTS=$DEFAULT_LABEL_WEIGHTS"
 
-if ! gh secret list -R "$E2E_REPO" --json name --jq '.[].name' | grep -qx UPDATE_TOKEN; then
+if ! grep -qx UPDATE_TOKEN <<<"$(gh secret list -R "$E2E_REPO" --json name --jq '.[].name')"; then
 	log "secret UPDATE_TOKEN is missing. Create a fine-grained token for $E2E_REPO only with"
 	log "Actions, Contents and Pull requests read and write, then run: gh secret set UPDATE_TOKEN -R $E2E_REPO"
 fi

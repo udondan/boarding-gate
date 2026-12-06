@@ -246,7 +246,7 @@ wait_until() {
 	log "done: $description ($((SECONDS - start))s)"
 }
 is_holder() { [ "$(holder_pr)" = "$1" ]; }
-status_matches() { pr_status "$1" | grep -Eq "$2"; }
+status_matches() { grep -Eq "$2" <<<"$(pr_status "$1")"; }
 no_active_runs() { [ "$(active_runs)" = 0 ]; }
 
 # runs_since_start: number of runs created since the scenario started, without
@@ -380,7 +380,7 @@ expect_turn_order() {
 expect_turn_pattern() {
 	local actual
 	actual=$(report -r '[.turns[] | select(.workflow == "pipeline.yml") | (.pr // "main" | tostring)] | join(" ")')
-	check turn-order "$(echo "$actual" | grep -Eqx "$1" && echo true || echo false)" "expected /$1/, got $actual"
+	check turn-order "$(grep -Eqx "$1" <<<"$actual" && echo true || echo false)" "expected /$1/, got $actual"
 }
 
 # expect_status <pr> <regex>: a boarding-gate status of one of the pull
