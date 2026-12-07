@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.1](https://github.com/udondan/boarding-gate/compare/v1.16.0...v1.16.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* name the missing Workflows permission when a rebase fails ([#123](https://github.com/udondan/boarding-gate/issues/123)) ([90d270b](https://github.com/udondan/boarding-gate/commit/90d270bd11b8dccaeb7885052736e4483f51618d))
+
 ## [1.16.0](https://github.com/udondan/boarding-gate/compare/v1.15.0...v1.16.0) (2026-11-17)
 
 
