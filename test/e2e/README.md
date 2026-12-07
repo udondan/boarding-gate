@@ -2,7 +2,7 @@
 
 The bats tests run `wait.sh` against a fake `gh` and a fake `sleep`. These tests run the action for real, in a throwaway public repository (`udondan/boarding-gate-e2e` by default, set `E2E_REPO` to use another one): real runs, lock refs, auto-merge, rebases with a token, concurrency cancellation and commit statuses.
 
-They don't run on pull requests. A scenario takes 3 to 15 minutes, all of them about 1.5 hours. Run them locally (see [Running](https://github.com/udondan/boarding-gate/blob/main/test/e2e/README.md#running)) or with the workflow [End-to-end tests](https://github.com/udondan/boarding-gate/blob/main/.github/workflows/e2e.yml) (see [In GitHub Actions](https://github.com/udondan/boarding-gate/blob/main/test/e2e/README.md#in-github-actions)).
+They don't run on pull requests. A scenario takes 3 to 15 minutes, all of them about 1.5 hours. Run them locally (see [Running](#running)) or with the workflow [End-to-end tests](https://github.com/udondan/boarding-gate/blob/main/.github/workflows/e2e.yml) (see [In GitHub Actions](#in-github-actions)).
 
 ## The test repository
 
