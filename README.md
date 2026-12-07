@@ -1,8 +1,8 @@
 # boarding-gate
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.webp">
-  <img alt="boarding-gate: Everyone waits. The gate decides who's next." src=".github/banner-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/banner-dark.webp">
+  <img alt="boarding-gate: Everyone waits. The gate decides who's next." src="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/banner-light.webp">
 </picture>
 
 [![Release](https://img.shields.io/github/v/release/udondan/boarding-gate)](https://github.com/udondan/boarding-gate/releases/latest)
@@ -10,21 +10,21 @@
 [![Test](https://github.com/udondan/boarding-gate/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/udondan/boarding-gate/actions/workflows/test.yml?query=branch%3Amain)
 [![Coverage](https://codecov.io/gh/udondan/boarding-gate/graph/badge.svg)](https://codecov.io/gh/udondan/boarding-gate)
 [![Maintainability](https://qlty.sh/gh/udondan/projects/boarding-gate/maintainability.svg)](https://qlty.sh/gh/udondan/projects/boarding-gate)
-[![License](https://img.shields.io/github/license/udondan/boarding-gate)](LICENSE)
+[![License](https://img.shields.io/github/license/udondan/boarding-gate)](https://github.com/udondan/boarding-gate/blob/main/LICENSE)
 
-GitHub Action that queues the runs of a workflow so only one run at a time uses shared resources (test stacks, environments), without cancelling pending runs the way a `concurrency` group does by default. Runs are ordered by the labels of their pull requests, so for example your own pull requests are tested before dependency updates, and release pull requests last. See [Alternatives](#alternatives) for when merge queue fits better.
+GitHub Action that queues the runs of a workflow so only one run at a time uses shared resources (test stacks, environments), without cancelling pending runs the way a `concurrency` group does by default. Runs are ordered by the labels of their pull requests, so for example your own pull requests are tested before dependency updates, and release pull requests last. See [Alternatives](https://github.com/udondan/boarding-gate#alternatives) for when merge queue fits better.
 
 ## How it works
 
-The run that has the turn holds the lock ref `refs/boarding-gate/<workflow>/<n>`. The turn is released when that run completes, including all jobs after the wait, or, if its pull request is about to be auto-merged, after the merge (see [Outdated branches](#outdated-branches)). A failed or cancelled run releases it as well, so cancelling the run holding the turn frees it, also in the middle of a job after the wait. The next run takes the turn by creating ref `<n+1>`. Creating a ref fails if it already exists, so only one run can take the turn. Old lock refs are deleted.
+The run that has the turn holds the lock ref `refs/boarding-gate/<workflow>/<n>`. The turn is released when that run completes, including all jobs after the wait, or, if its pull request is about to be auto-merged, after the merge (see [Outdated branches](https://github.com/udondan/boarding-gate#outdated-branches)). A failed or cancelled run releases it as well, so cancelling the run holding the turn frees it, also in the middle of a job after the wait. The next run takes the turn by creating ref `<n+1>`. Creating a ref fails if it already exists, so only one run can take the turn. Old lock refs are deleted.
 
-Waiting runs are ordered by weight (highest first), then by start time. A re-run of the run holding the turn keeps it. A re-run of any other run queues by its new start time. Only runs that have started are in line: a run that is queued, waits for approval (for example of a first-time contributor) or never starts can't take the turn, so it doesn't hold up the others. A run of a pull request that has a newer run is left out of the queue: its commit is outdated, and it can stay active for a while after it stopped waiting, for example while other jobs finish after it failed as outdated. A waiting run fails as soon as its pull request has a newer run of another commit, so it never tests the outdated commit. To stop it right away instead of at its next check, add a `concurrency` group (see [Workflow setup](#workflow-setup)).
+Waiting runs are ordered by weight (highest first), then by start time. A re-run of the run holding the turn keeps it. A re-run of any other run queues by its new start time. Only runs that have started are in line: a run that is queued, waits for approval (for example of a first-time contributor) or never starts can't take the turn, so it doesn't hold up the others. A run of a pull request that has a newer run is left out of the queue: its commit is outdated, and it can stay active for a while after it stopped waiting, for example while other jobs finish after it failed as outdated. A waiting run fails as soon as its pull request has a newer run of another commit, so it never tests the outdated commit. To stop it right away instead of at its next check, add a `concurrency` group (see [Workflow setup](https://github.com/udondan/boarding-gate#workflow-setup)).
 
 The run that is next in line checks every `poll-interval-seconds`, the other waiting runs every `queued-poll-interval-seconds`. This keeps the API requests low when many runs are waiting. While the turn is free, all waiting runs check every `poll-interval-seconds`, so the next run takes the turn quickly when the first one never does. Labels are read while waiting, so labelling a pull request moves its waiting run in the queue.
 
 Active runs are read from the unfiltered run list. The `status` filter of the GitHub API is backed by a search index that can be stale and miss active runs.
 
-Each waiting run, and each `workflow_run` run with `run-id` that waits in the place of a fork's run (see [forks](#pull-requests-from-forks)), repeats these steps until the turn is taken:
+Each waiting run, and each `workflow_run` run with `run-id` that waits in the place of a fork's run (see [forks](https://github.com/udondan/boarding-gate#pull-requests-from-forks)), repeats these steps until the turn is taken:
 
 ```mermaid
 flowchart TD
@@ -105,7 +105,7 @@ jobs:
       # ...
 ```
 
-All runs of the workflow must use this action, otherwise they don't take part in the queue. The `concurrency` group and the `Check turn` step are explained in [Workflow setup](#workflow-setup).
+All runs of the workflow must use this action, otherwise they don't take part in the queue. The `concurrency` group and the `Check turn` step are explained in [Workflow setup](https://github.com/udondan/boarding-gate#workflow-setup).
 
 ## Reusable workflow
 
@@ -129,9 +129,9 @@ jobs:
     # ...
 ```
 
-It runs the action with a `concurrency` group that cancels outdated waiting runs (see [Workflow setup](#workflow-setup)) and queues on the calling workflow. The action comes from the same commit as the workflow file, so `@v1` follows every release of both. The calling job can still have its own `needs` and `if`, but no `runs-on` or `steps`. Its permissions are the most the called job gets, so grant them there. `statuses: write` is only needed for `status-context`. In the checks of a pull request, GitHub shows the job as `<calling job> / Boarding gate`. Without a `name:` that is `boarding-gate / Boarding gate`, so the examples name the calling job `Queue`, which shows as `Queue / Boarding gate`.
+It runs the action with a `concurrency` group that cancels outdated waiting runs (see [Workflow setup](https://github.com/udondan/boarding-gate#workflow-setup)) and queues on the calling workflow. The action comes from the same commit as the workflow file, so `@v1` follows every release of both. The calling job can still have its own `needs` and `if`, but no `runs-on` or `steps`. Its permissions are the most the called job gets, so grant them there. `statuses: write` is only needed for `status-context`. In the checks of a pull request, GitHub shows the job as `<calling job> / Boarding gate`. Without a `name:` that is `boarding-gate / Boarding gate`, so the examples name the calling job `Queue`, which shows as `Queue / Boarding gate`.
 
-The inputs are the [inputs](#inputs) of the action, with the secrets `update-token` and `token`. Some defaults differ from the action's, to match the setup this README recommends:
+The inputs are the [inputs](https://github.com/udondan/boarding-gate#inputs) of the action, with the secrets `update-token` and `token`. Some defaults differ from the action's, to match the setup this README recommends:
 
 | Name                      | Default of the workflow                                                      |
 | ------------------------- | ---------------------------------------------------------------------------- |
@@ -149,24 +149,24 @@ Pass `label-weights: ''` or `status-context: ''` under `with:` to turn them off.
 
 ## Inputs
 
-| Name                           | Default                     | Description                                                                 |
-| ------------------------------ | --------------------------- | --------------------------------------------------------------------------- |
-| `workflow`                     | workflow of the current run | Workflow file name to queue on, e.g. `test.yml`.                            |
-| `label-weights`                |                             | Priority by pull request label, one `label=weight` per line (see below).    |
-| `no-pull-request-weight`       | `0`                         | Priority of runs without a pull request, e.g. a push to main (see below).   |
-| `poll-interval-seconds`        | `30`                        | Seconds between checks of the run that is next in line.                     |
-| `queued-poll-interval-seconds` | `300`                       | Seconds between checks of the other waiting runs while the turn is held.    |
-| `timeout-minutes`              | `0`                         | Fail after waiting this many minutes. `0` waits indefinitely.               |
-| `require-up-to-date`           | `false`                     | Fail if the PR branch is behind its base branch (see below).                |
-| `merge-wait-minutes`           | `10`                        | Keep the turn held while the holder's PR is auto-merged (see below).        |
-| `yield-to-pending-minutes`     | `10`                        | Let pending auto-merge PRs with a higher weight go first (see below).       |
-| `update-pending-branches`      | `false`                     | Rebase pending auto-merge PRs with a higher weight that are behind (below). |
-| `update-behind-branches`       | `false`                     | On a push, rebase PRs into the pushed branch that passed and are behind.    |
-| `update-token`                 |                             | Token to rebase a PR branch that is behind (see below).                     |
-| `status-context`               |                             | Context of a commit status showing the place in the queue (see below).      |
-| `read-only`                    | `auto`                      | Wait for another run to take the turn for this run, `auto` for forks.       |
-| `run-id`                       |                             | Run to take the turn for, see [forks](#pull-requests-from-forks).           |
-| `token`                        | `github.token`              | Token with `actions: read`, `contents: write` and `pull-requests: read`.    |
+| Name                           | Default                     | Description                                                                                               |
+| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `workflow`                     | workflow of the current run | Workflow file name to queue on, e.g. `test.yml`.                                                          |
+| `label-weights`                |                             | Priority by pull request label, one `label=weight` per line (see below).                                  |
+| `no-pull-request-weight`       | `0`                         | Priority of runs without a pull request, e.g. a push to main (see below).                                 |
+| `poll-interval-seconds`        | `30`                        | Seconds between checks of the run that is next in line.                                                   |
+| `queued-poll-interval-seconds` | `300`                       | Seconds between checks of the other waiting runs while the turn is held.                                  |
+| `timeout-minutes`              | `0`                         | Fail after waiting this many minutes. `0` waits indefinitely.                                             |
+| `require-up-to-date`           | `false`                     | Fail if the PR branch is behind its base branch (see below).                                              |
+| `merge-wait-minutes`           | `10`                        | Keep the turn held while the holder's PR is auto-merged (see below).                                      |
+| `yield-to-pending-minutes`     | `10`                        | Let pending auto-merge PRs with a higher weight go first (see below).                                     |
+| `update-pending-branches`      | `false`                     | Rebase pending auto-merge PRs with a higher weight that are behind (below).                               |
+| `update-behind-branches`       | `false`                     | On a push, rebase PRs into the pushed branch that passed and are behind.                                  |
+| `update-token`                 |                             | Token to rebase a PR branch that is behind (see below).                                                   |
+| `status-context`               |                             | Context of a commit status showing the place in the queue (see below).                                    |
+| `read-only`                    | `auto`                      | Wait for another run to take the turn for this run, `auto` for forks.                                     |
+| `run-id`                       |                             | Run to take the turn for, see [forks](https://github.com/udondan/boarding-gate#pull-requests-from-forks). |
+| `token`                        | `github.token`              | Token with `actions: read`, `contents: write` and `pull-requests: read`.                                  |
 
 ## Workflow setup
 
@@ -188,7 +188,7 @@ Pass `label-weights: ''` or `status-context: ''` under `with:` to turn them off.
 
 ## Priorities
 
-A run's weight is the sum of the weights of its pull request's labels. Runs of pull requests without matching labels have weight 0. Runs without a pull request, for example of a push to main, have the weight `no-pull-request-weight`, 0 by default. Negative weights move runs to the back of the queue, positive weights to the front. With the example above, unlabelled pull requests are tested first, then dependency updates (Dependabot labels its pull requests `dependencies` by default, configure Renovate with `"labels": ["renovate"]`; the weights of several labels add up, so give a pull request only one of the two), and release-please pull requests (labelled `autorelease: pending`) last. A label like `urgent=10` lets you move a single pull request to the front, also while it is waiting. The [reusable workflow](#reusable-workflow) has it by default.
+A run's weight is the sum of the weights of its pull request's labels. Runs of pull requests without matching labels have weight 0. Runs without a pull request, for example of a push to main, have the weight `no-pull-request-weight`, 0 by default. Negative weights move runs to the back of the queue, positive weights to the front. With the example above, unlabelled pull requests are tested first, then dependency updates (Dependabot labels its pull requests `dependencies` by default, configure Renovate with `"labels": ["renovate"]`; the weights of several labels add up, so give a pull request only one of the two), and release-please pull requests (labelled `autorelease: pending`) last. A label like `urgent=10` lets you move a single pull request to the front, also while it is waiting. The [reusable workflow](https://github.com/udondan/boarding-gate#reusable-workflow) has it by default.
 
 To test main as well, but only after the pull requests, give runs without a pull request the lowest weight:
 
@@ -209,7 +209,7 @@ on:
           no-pull-request-weight: -100
 ```
 
-The run of main then also lets pending pull requests go first after a merge (see [Outdated branches](#outdated-branches)).
+The run of main then also lets pending pull requests go first after a merge (see [Outdated branches](https://github.com/udondan/boarding-gate#outdated-branches)).
 
 The run holding the turn is never interrupted: a higher weight only affects which waiting run is next.
 
@@ -217,9 +217,9 @@ The run holding the turn is never interrupted: a higher weight only affects whic
 
 With branch protection requiring branches to be up to date, testing a branch that is behind its base branch is wasted time: it has to be updated and tested again. With `require-up-to-date: true`, the action fails as soon as the branch is behind, while waiting and right before taking the turn. An outdated run stops right away and makes room for the run of the updated branch.
 
-Not every branch gets updated after a merge. release-please, for example, leaves its pull request alone when the merged commit doesn't change the changelog, so its runs would fail forever. With `update-token`, the action rebases a branch that is behind onto the base branch, and the new commit starts a new run. Pushes made with `github.token` don't start workflow runs, so `update-token` has to be a personal access token or a GitHub App token, with the permissions listed in [Permissions of update-token](#permissions-of-update-token). Branches of forks are never updated.
+Not every branch gets updated after a merge. release-please, for example, leaves its pull request alone when the merged commit doesn't change the changelog, so its runs would fail forever. With `update-token`, the action rebases a branch that is behind onto the base branch, and the new commit starts a new run. Pushes made with `github.token` don't start workflow runs, so `update-token` has to be a personal access token or a GitHub App token, with the permissions listed in [Permissions of update-token](https://github.com/udondan/boarding-gate#permissions-of-update-token). Branches of forks are never updated.
 
-After the rebase, the run cancels itself instead of failing, so GitHub doesn't send a "Run failed" notification for it. Cancelling needs `actions: write` on `update-token`. Without it, the `concurrency` group of the wait job (see [Workflow setup](#workflow-setup)) cancels the run once the run of the new commit starts. If neither cancels it within 5 minutes, it fails.
+After the rebase, the run cancels itself instead of failing, so GitHub doesn't send a "Run failed" notification for it. Cancelling needs `actions: write` on `update-token`. Without it, the `concurrency` group of the wait job (see [Workflow setup](https://github.com/udondan/boarding-gate#workflow-setup)) cancels the run once the run of the new commit starts. If neither cancels it within 5 minutes, it fails.
 
 ```yaml
       - uses: udondan/boarding-gate@v1
@@ -232,7 +232,7 @@ A successful run often gets its pull request merged by auto-merge, a few seconds
 
 After a merge, the other pull requests are updated at different times. A release pull request, for example, is updated right away, while Renovate updates its branches a few minutes later. The run of the release pull request would be the only waiting run and take the turn, although it has the lowest weight. So before taking the turn, a run lets open pull requests with auto-merge enabled and a higher weight go first while they are about to be tested: their head commit has no run of the workflow yet. A run that just started counts as about to be tested until it shows up in the list of active runs, which can take a few seconds, and so does a run that is queued and hasn't started yet, for example while it waits for a runner. Pull requests whose head commit was already tested, successfully or not, don't hold up the queue, even when their branch is behind: nothing starts a new run for them until the branch is updated (see `update-pending-branches` and `update-behind-branches` below). The wait ends after `yield-to-pending-minutes`, for example when a run never starts.
 
-With `update-pending-branches: true` and `update-token`, the waiting run also rebases such a pull request when its tested branch is behind, and lets the new commit go first. The [reusable workflow](#reusable-workflow) turns it on by default. This keeps the order by weight after a merge, without waiting for the branch to be updated by someone else. It costs a run per rebase, also for a pull request whose tests fail: it is tested again each time its base branch moves on. Branches of forks are never updated.
+With `update-pending-branches: true` and `update-token`, the waiting run also rebases such a pull request when its tested branch is behind, and lets the new commit go first. The [reusable workflow](https://github.com/udondan/boarding-gate#reusable-workflow) turns it on by default. This keeps the order by weight after a merge, without waiting for the branch to be updated by someone else. It costs a run per rebase, also for a pull request whose tests fail: it is tested again each time its base branch moves on. Branches of forks are never updated.
 
 ```yaml
       - uses: udondan/boarding-gate@v1
@@ -242,7 +242,7 @@ With `update-pending-branches: true` and `update-token`, the waiting run also re
           update-token: ${{ secrets.UPDATE_TOKEN }}
 ```
 
-A pull request without auto-merge, for example one you merge by hand, whose run passed before its base branch moved on is never updated by the above: its own run is over, and nothing waits for it. It shows as behind until someone updates it. With `update-behind-branches: true` and `update-token`, the run of a push rebases, before it waits, the open pull requests into the pushed branch whose head commit passed its newest run of the workflow and is behind. Their new commits are tested against the new base and queue as usual. The [reusable workflow](#reusable-workflow) turns it on by default. It only applies to runs of a push, so the workflow has to run the wait job on pushes to the base branch as well (see [Priorities](#priorities)). Drafts, branches of forks, and pull requests that failed or weren't tested yet are left alone. A rebase that fails, for example on a conflict or because `update-token` lacks the `workflows` permission for a branch that changes workflows, only logs a warning. It costs a run per such pull request and push, and force-pushes their branches: mark a pull request as draft to keep it from being rebased while you work on it.
+A pull request without auto-merge, for example one you merge by hand, whose run passed before its base branch moved on is never updated by the above: its own run is over, and nothing waits for it. It shows as behind until someone updates it. With `update-behind-branches: true` and `update-token`, the run of a push rebases, before it waits, the open pull requests into the pushed branch whose head commit passed its newest run of the workflow and is behind. Their new commits are tested against the new base and queue as usual. The [reusable workflow](https://github.com/udondan/boarding-gate#reusable-workflow) turns it on by default. It only applies to runs of a push, so the workflow has to run the wait job on pushes to the base branch as well (see [Priorities](https://github.com/udondan/boarding-gate#priorities)). Drafts, branches of forks, and pull requests that failed or weren't tested yet are left alone. A rebase that fails, for example on a conflict or because `update-token` lacks the `workflows` permission for a branch that changes workflows, only logs a warning. It costs a run per such pull request and push, and force-pushes their branches: mark a pull request as draft to keep it from being rebased while you work on it.
 
 ```yaml
       - uses: udondan/boarding-gate@v1
@@ -256,17 +256,17 @@ A pull request without auto-merge, for example one you merge by hand, whose run 
 
 A fine-grained personal access token for `update-token` needs these repository permissions:
 
-| Permission    | Access                    | Needed for                                                                         |
-| ------------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| Contents      | Read and write            | Pushing the rebased branch.                                                        |
-| Pull requests | Read and write            | Updating the branch of a pull request.                                             |
-| Workflows     | Read and write            | Rebasing onto a base branch that changed files in `.github/workflows`.             |
-| Metadata      | Read-only                 | Required by GitHub for every token.                                                |
-| Actions       | Read and write (optional) | Cancelling the run after the rebase (see [Outdated branches](#outdated-branches)). |
+| Permission    | Access                    | Needed for                                                                                                                 |
+| ------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Contents      | Read and write            | Pushing the rebased branch.                                                                                                |
+| Pull requests | Read and write            | Updating the branch of a pull request.                                                                                     |
+| Workflows     | Read and write            | Rebasing onto a base branch that changed files in `.github/workflows`.                                                     |
+| Metadata      | Read-only                 | Required by GitHub for every token.                                                                                        |
+| Actions       | Read and write (optional) | Cancelling the run after the rebase (see [Outdated branches](https://github.com/udondan/boarding-gate#outdated-branches)). |
 
 Without Workflows, GitHub refuses the rebase as soon as the base branch changed a workflow file since the branch was created, and the action names the missing permission in its error or warning. Limit the token to the repository it is used in. A GitHub App token needs the same permissions, a classic personal access token the scopes `repo` and `workflow`.
 
-<img alt="Repository permissions of a fine-grained personal access token for update-token: Contents read and write, Metadata read-only, Pull requests read and write, Workflows read and write" src=".github/update-token-permissions.webp" width="785">
+<img alt="Repository permissions of a fine-grained personal access token for update-token: Contents read and write, Metadata read-only, Pull requests read and write, Workflows read and write" src="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/update-token-permissions.webp" width="785">
 
 ## Queue status
 
@@ -277,8 +277,8 @@ The log shows the queue, but GitHub doesn't show the log of a composite action l
 - failure when waiting failed, e.g. on timeout or an outdated branch, and error when the run was cancelled
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/statuses-dark.webp">
-  <img alt="Examples of the boarding-gate commit status: took the turn, waiting in line behind a running pull request, waiting for a pull request to be merged, letting a pull request with a higher weight go first, the turn is free, branch behind, outdated commit" src=".github/statuses-light.webp" width="862">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/statuses-dark.webp">
+  <img alt="Examples of the boarding-gate commit status: took the turn, waiting in line behind a running pull request, waiting for a pull request to be merged, letting a pull request with a higher weight go first, the turn is free, branch behind, outdated commit" src="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/statuses-light.webp" width="862">
 </picture>
 
 The token needs `statuses: write`. Without it, the action logs a warning and waits without the status. A server error is tried again once, and else with the next update of the status. A run killed before it can clean up leaves the status pending.
@@ -364,7 +364,7 @@ sequenceDiagram
     Note over C: Ends, commit status unchanged
 ```
 
-The run of the fork detects that it is from a fork (`read-only: auto`). It fails when no run took the turn on its behalf within 5 minutes after it was first in line and the turn was free, so a missing `workflow_run` workflow doesn't hold up the queue for long. `in_progress` is also sent for re-runs and when the run of a first-time contributor was approved, unlike `requested`. Branches of forks are never rebased, see [Outdated branches](#outdated-branches).
+The run of the fork detects that it is from a fork (`read-only: auto`). It fails when no run took the turn on its behalf within 5 minutes after it was first in line and the turn was free, so a missing `workflow_run` workflow doesn't hold up the queue for long. `in_progress` is also sent for re-runs and when the run of a first-time contributor was approved, unlike `requested`. Branches of forks are never rebased, see [Outdated branches](https://github.com/udondan/boarding-gate#outdated-branches).
 
 The list of runs doesn't name the pull request of a fork's run, so it is found by the fork and branch. When one branch of a fork has open pull requests to several base branches, its runs count as runs without a pull request, since they don't say which one they test.
 
@@ -384,7 +384,7 @@ They only get [Dependabot secrets](https://docs.github.com/en/code-security/depe
 
 ## Testing
 
-The [bats tests](test/) run the action against a fake GitHub API. The [end-to-end tests](test/e2e/README.md) run it for real in a test repository: bursts of parallel pull requests, priorities and relabelling, Renovate pull requests with auto-merge and rebases, yielding to pending pull requests, pushes to main, failed, cancelled, timed out and re-run runs, and the commit statuses. They check that only one run at a time uses the resource, in the right order, and that the turn is released when it should be.
+The [bats tests](https://github.com/udondan/boarding-gate/tree/main/test) run the action against a fake GitHub API. The [end-to-end tests](https://github.com/udondan/boarding-gate/blob/main/test/e2e/README.md) run it for real in a test repository: bursts of parallel pull requests, priorities and relabelling, Renovate pull requests with auto-merge and rebases, yielding to pending pull requests, pushes to main, failed, cancelled, timed out and re-run runs, and the commit statuses. They check that only one run at a time uses the resource, in the right order, and that the turn is released when it should be.
 
 ## Security and contributing
 

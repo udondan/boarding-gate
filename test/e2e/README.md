@@ -2,7 +2,7 @@
 
 The bats tests run `wait.sh` against a fake `gh` and a fake `sleep`. These tests run the action for real, in a throwaway public repository (`udondan/boarding-gate-e2e` by default, set `E2E_REPO` to use another one): real runs, lock refs, auto-merge, rebases with a token, concurrency cancellation and commit statuses.
 
-They don't run on pull requests. A scenario takes 3 to 15 minutes, all of them about 1.5 hours. Run them locally (see [Running](#running)) or with the workflow [End-to-end tests](../../.github/workflows/e2e.yml) (see [In GitHub Actions](#in-github-actions)).
+They don't run on pull requests. A scenario takes 3 to 15 minutes, all of them about 1.5 hours. Run them locally (see [Running](https://github.com/udondan/boarding-gate/blob/main/test/e2e/README.md#running)) or with the workflow [End-to-end tests](https://github.com/udondan/boarding-gate/blob/main/.github/workflows/e2e.yml) (see [In GitHub Actions](https://github.com/udondan/boarding-gate/blob/main/test/e2e/README.md#in-github-actions)).
 
 ## The test repository
 
@@ -66,24 +66,24 @@ gh secret set E2E_FORK_TOKEN -R udondan/boarding-gate
 
 Each scenario first resets the repository: it closes pull requests, cancels runs, deletes branches and lock refs and restores the default variables. Don't run two at the same time.
 
-| Scenario              | What happens                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| 01-smoke              | One pull request takes the turn, status pending, then success.                                     |
-| 02-burst              | Six pull requests opened at once race for the lock, one deploy at a time.                          |
-| 03-priorities         | Pull requests with different labels queue behind a holder and go by weight, then start time.       |
-| 04-relabel            | Labelling a waiting pull request `urgent` moves it to the front.                                   |
-| 05-new-commit         | A push to a waiting pull request cancels its old run (status error), the new one queues again.     |
-| 06-renovate-storm     | Six Renovate pull requests with auto-merge are rebased, tested and merged one by one by themselves. |
-| 07-yield              | A release pull request lets a Renovate pull request whose commit isn't tested yet go first.        |
-| 08-yield-timeout      | The same, but the Renovate commit is never tested: the release goes after `yield-to-pending-minutes`. |
-| 09-update-pending     | With `update-pending-branches`, the release run rebases Renovate pull requests that failed as behind. |
-| 10-push-main          | Push runs of main (weight -100) go after the pull requests with auto-merge.                        |
-| 11-failures           | A failed holder frees the turn at once, an unmergeable one only after `merge-wait-minutes`.        |
-| 12-cancel-timeout     | Cancelled waiting run, timed out run, holder cancelled mid-deploy.                                 |
-| 13-reruns             | A re-run of the holder keeps the turn, a later re-run queues again.                                |
-| 14-no-status          | Without `statuses: write` the action warns and queues without the status.                          |
-| 15-forks              | A pull request from a fork goes first by its label: `forks.yml` takes the turn for its read-only run, on `pull_request_target` it takes the turn itself. |
-| 16-update-behind      | With `update-behind-branches`, the push run of main rebases a passed pull request without auto-merge that fell behind, and it is tested again. |
+| Scenario          | What happens                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01-smoke          | One pull request takes the turn, status pending, then success.                                                                                           |
+| 02-burst          | Six pull requests opened at once race for the lock, one deploy at a time.                                                                                |
+| 03-priorities     | Pull requests with different labels queue behind a holder and go by weight, then start time.                                                             |
+| 04-relabel        | Labelling a waiting pull request `urgent` moves it to the front.                                                                                         |
+| 05-new-commit     | A push to a waiting pull request cancels its old run (status error), the new one queues again.                                                           |
+| 06-renovate-storm | Six Renovate pull requests with auto-merge are rebased, tested and merged one by one by themselves.                                                      |
+| 07-yield          | A release pull request lets a Renovate pull request whose commit isn't tested yet go first.                                                              |
+| 08-yield-timeout  | The same, but the Renovate commit is never tested: the release goes after `yield-to-pending-minutes`.                                                    |
+| 09-update-pending | With `update-pending-branches`, the release run rebases Renovate pull requests that failed as behind.                                                    |
+| 10-push-main      | Push runs of main (weight -100) go after the pull requests with auto-merge.                                                                              |
+| 11-failures       | A failed holder frees the turn at once, an unmergeable one only after `merge-wait-minutes`.                                                              |
+| 12-cancel-timeout | Cancelled waiting run, timed out run, holder cancelled mid-deploy.                                                                                       |
+| 13-reruns         | A re-run of the holder keeps the turn, a later re-run queues again.                                                                                      |
+| 14-no-status      | Without `statuses: write` the action warns and queues without the status.                                                                                |
+| 15-forks          | A pull request from a fork goes first by its label: `forks.yml` takes the turn for its read-only run, on `pull_request_target` it takes the turn itself. |
+| 16-update-behind  | With `update-behind-branches`, the push run of main rebases a passed pull request without auto-merge that fell behind, and it is tested again.           |
 
 ## Results
 
