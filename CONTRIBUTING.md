@@ -21,7 +21,7 @@ It symlinks every file of `.githooks/` into the git hooks directory shared by al
 - `qlty check --all`, and blocks the commit on a code smell that is new against `origin/main`, like CI,
 - `actionlint` and `zizmor --offline`, when the commit changes `.github/`, `test/e2e/template/.github/` or `mise.toml`.
 
-It needs `mise`, `qlty` (from `mise install`) and [jq](https://jqlang.org/download/) on the `PATH`. The slow checks (tests with coverage, CodeQL) only run in CI.
+It needs [mise](https://mise.jdx.dev), `qlty` (from `mise install`) and [jq](https://jqlang.org/download/) on the `PATH`. The slow checks (tests with coverage, CodeQL) only run in CI.
 
 ## Tests
 
