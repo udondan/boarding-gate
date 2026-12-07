@@ -15,7 +15,7 @@ Install the git hooks so the fast checks of CI run before each commit:
 mise run hooks
 ```
 
-It symlinks every file of `.githooks/` into the git hooks directory shared by all worktrees. Never bypass the hooks with `--no-verify`. The `pre-commit` hook runs:
+It symlinks every file of `.githooks/` into the git hooks directory shared by all worktrees. Run it again in the main checkout after a hook was added. Never bypass the hooks with `--no-verify`. The `pre-commit` hook runs:
 
 - `shellcheck` over the scripts, as in `test.yml`,
 - `qlty check --all`, and blocks the commit on a code smell that is new against `origin/main`, like CI,
