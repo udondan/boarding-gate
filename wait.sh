@@ -257,6 +257,17 @@ check_up_to_date() {
 	fi
 }
 
+# Prints a hint for a rebase with update-token that GitHub refused because the
+# base branch changed workflow files: pushing them needs the Workflows
+# permission (read and write) on update-token. Prints nothing for other errors.
+rebase_hint() {
+	case "$1" in
+	*"to create or update workflow"*)
+		echo " update-token needs the Workflows permission (read and write) to rebase onto a base branch that changed workflow files, see https://github.com/udondan/boarding-gate#permissions-of-update-token"
+		;;
+	esac
+}
+
 # Rebases the pull request branch onto the base branch with update-token, then
 # ends the run: its commit is outdated, the new commit starts a new run. The run
 # cancels itself instead of failing, so GitHub sends no "Run failed"
@@ -274,7 +285,7 @@ update_branch() {
 		return 0
 	fi
 	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh pr update-branch "$PR_NUMBER" --rebase -R "$GITHUB_REPOSITORY" 2>&1); then
-		echo "::error::Branch is $behind commit(s) behind $BASE_REF and rebasing it failed: $output"
+		echo "::error::Branch is $behind commit(s) behind $BASE_REF and rebasing it failed: $output$(rebase_hint "$output")"
 		exit 1
 	fi
 	fail_description="Branch was behind $BASE_REF and was rebased. The new commit starts a new run."
@@ -434,7 +445,7 @@ check_head() {
 	behind=$(gh api "$repo/compare/$base...$sha" --jq .behind_by </dev/null) || return 0
 	[ "$behind" -gt 0 ] || return 0
 	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh pr update-branch "$number" --rebase -R "$GITHUB_REPOSITORY" </dev/null 2>&1); then
-		echo "::warning::Pull request #$number is $behind commit(s) behind $base and rebasing it failed: $output"
+		echo "::warning::Pull request #$number is $behind commit(s) behind $base and rebasing it failed: $output$(rebase_hint "$output")"
 		return 0
 	fi
 	echo "Pull request #$number was $behind commit(s) behind $base and was rebased, letting its new commit go first."
@@ -522,7 +533,7 @@ update_behind_branches() {
 		behind=$(gh api "$repo/compare/$base...$sha" --jq .behind_by </dev/null) || continue
 		[ "$behind" -gt 0 ] || continue
 		if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh pr update-branch "$number" --rebase -R "$GITHUB_REPOSITORY" </dev/null 2>&1); then
-			echo "::warning::Pull request #$number is $behind commit(s) behind $base and rebasing it failed: $output"
+			echo "::warning::Pull request #$number is $behind commit(s) behind $base and rebasing it failed: $output$(rebase_hint "$output")"
 			continue
 		fi
 		echo "::notice::Pull request #$number passed but was $behind commit(s) behind $base and was rebased. The new commit starts a new run."

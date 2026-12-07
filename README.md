@@ -217,7 +217,7 @@ The run holding the turn is never interrupted: a higher weight only affects whic
 
 With branch protection requiring branches to be up to date, testing a branch that is behind its base branch is wasted time: it has to be updated and tested again. With `require-up-to-date: true`, the action fails as soon as the branch is behind, while waiting and right before taking the turn. An outdated run stops right away and makes room for the run of the updated branch.
 
-Not every branch gets updated after a merge. release-please, for example, leaves its pull request alone when the merged commit doesn't change the changelog, so its runs would fail forever. With `update-token`, the action rebases a branch that is behind onto the base branch, and the new commit starts a new run. Pushes made with `github.token` don't start workflow runs, so `update-token` has to be a personal access token or a GitHub App token with `contents: write` and `pull-requests: write`. Branches of forks are never updated.
+Not every branch gets updated after a merge. release-please, for example, leaves its pull request alone when the merged commit doesn't change the changelog, so its runs would fail forever. With `update-token`, the action rebases a branch that is behind onto the base branch, and the new commit starts a new run. Pushes made with `github.token` don't start workflow runs, so `update-token` has to be a personal access token or a GitHub App token, with the permissions listed in [Permissions of update-token](#permissions-of-update-token). Branches of forks are never updated.
 
 After the rebase, the run cancels itself instead of failing, so GitHub doesn't send a "Run failed" notification for it. Cancelling needs `actions: write` on `update-token`. Without it, the `concurrency` group of the wait job (see [Workflow setup](#workflow-setup)) cancels the run once the run of the new commit starts. If neither cancels it within 5 minutes, it fails.
 
@@ -251,6 +251,22 @@ A pull request without auto-merge, for example one you merge by hand, whose run 
           update-behind-branches: true
           update-token: ${{ secrets.UPDATE_TOKEN }}
 ```
+
+### Permissions of update-token
+
+A fine-grained personal access token for `update-token` needs these repository permissions:
+
+| Permission    | Access                    | Needed for                                                                         |
+| ------------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| Contents      | Read and write            | Pushing the rebased branch.                                                        |
+| Pull requests | Read and write            | Updating the branch of a pull request.                                             |
+| Workflows     | Read and write            | Rebasing onto a base branch that changed files in `.github/workflows`.             |
+| Metadata      | Read-only                 | Required by GitHub for every token.                                                |
+| Actions       | Read and write (optional) | Cancelling the run after the rebase (see [Outdated branches](#outdated-branches)). |
+
+Without Workflows, GitHub refuses the rebase as soon as the base branch changed a workflow file since the branch was created, and the action names the missing permission in its error or warning. Limit the token to the repository it is used in. A GitHub App token needs the same permissions, a classic personal access token the scopes `repo` and `workflow`.
+
+<img alt="Repository permissions of a fine-grained personal access token for update-token: Contents read and write, Metadata read-only, Pull requests read and write, Workflows read and write" src=".github/update-token-permissions.webp" width="785">
 
 ## Queue status
 

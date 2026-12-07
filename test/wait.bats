@@ -1366,3 +1366,42 @@ on_behalf_of_fork_run() {
   assert_status 1
   assert_output_contains "::error::Listing pull requests failed."
 }
+
+@test "names the missing Workflows permission when rebasing the branch fails on a workflow change" {
+  export INPUT_REQUIRE_UP_TO_DATE=true UPDATE_TOKEN=update
+  set_behind head1 3
+  fail_api 422 '^PR update-branch$'
+  fail_message "refusing to allow a Personal Access Token to create or update workflow \`.github/workflows/test.yml\` without \`workflow\` scope"
+  run_wait
+  assert_status 1
+  assert_output_contains "rebasing it failed"
+  assert_output_contains "update-token needs the Workflows permission (read and write)"
+}
+
+@test "update-pending-branches names the missing Workflows permission when a rebase fails on a workflow change" {
+  export INPUT_LABEL_WEIGHTS="prio=5" INPUT_UPDATE_PENDING=true UPDATE_TOKEN=update
+  add_pr 3 prio true
+  add_run 300 3 00:05 completed failure
+  set_behind head3 2
+  fail_api 422 '^PR update-branch$'
+  fail_message "refusing to allow a GitHub App to create or update workflow \`.github/workflows/test.yml\` without \`workflows\` permission"
+  run_wait
+  assert_status 0
+  assert_output_contains "::warning::Pull request #3 is 2 commit(s) behind main and rebasing it failed:"
+  assert_output_contains "update-token needs the Workflows permission (read and write)"
+  assert_holds 1
+}
+
+@test "update-behind-branches names the missing Workflows permission when a rebase fails on a workflow change" {
+  push_run
+  add_pr 3
+  add_run 300 3 00:05 completed success
+  set_behind head3 2
+  fail_api 422 '^PR update-branch$'
+  fail_message "refusing to allow a Personal Access Token to create or update workflow \`.github/workflows/test.yml\` without \`workflow\` scope"
+  run_wait
+  assert_status 0
+  assert_output_contains "::warning::Pull request #3 is 2 commit(s) behind main and rebasing it failed:"
+  assert_output_contains "update-token needs the Workflows permission (read and write)"
+  assert_holds 1
+}
