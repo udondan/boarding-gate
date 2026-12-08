@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.2](https://github.com/udondan/boarding-gate/compare/v1.16.1...v1.16.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* cancel the run of a closed pull request and retry failed lock refs ([#125](https://github.com/udondan/boarding-gate/issues/125)) ([1bd1ae2](https://github.com/udondan/boarding-gate/commit/1bd1ae2f99fb5c40536a26de730a1470018ab568))
+
 ## [1.16.1](https://github.com/udondan/boarding-gate/compare/v1.16.0...v1.16.1) (2026-12-07)
 
 
