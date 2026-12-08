@@ -285,6 +285,9 @@ update_branch() {
 		return 0
 	fi
 	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh pr update-branch "$PR_NUMBER" --rebase -R "$GITHUB_REPOSITORY" 2>&1); then
+		if [ "$(gh api "$repo/pulls/$PR_NUMBER" --jq .state 2>/dev/null)" = "closed" ]; then
+			end_closed
+		fi
 		echo "::error::Branch is $behind commit(s) behind $BASE_REF and rebasing it failed: $output$(rebase_hint "$output")"
 		exit 1
 	fi
@@ -294,12 +297,34 @@ update_branch() {
 	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh api -X POST "$repo/actions/runs/$GITHUB_RUN_ID/cancel" --silent 2>&1); then
 		echo "::warning::Cancelling this run failed, waiting for the concurrency group of the wait job to cancel it. update-token needs actions: write permission to cancel it. $output"
 	fi
+	wait_for_cancel
+}
+
+# Waits rebase_cancel_minutes for this run to be cancelled, then fails it.
+wait_for_cancel() {
 	local deadline=$((SECONDS + rebase_cancel_minutes * 60))
 	while [ "$SECONDS" -lt "$deadline" ]; do
 		pause "$interval"
 	done
 	echo "::error::This run wasn't cancelled within $rebase_cancel_minutes minutes, failing instead."
 	exit 1
+}
+
+# Ends the run of a pull request that was closed while it waited, for example
+# because another pull request replaced it, and its branch was deleted. There's
+# nothing left to test. The run cancels itself with update-token instead of
+# failing, so GitHub sends no "Run failed" notification. Without actions: write
+# on update-token, it fails.
+end_closed() {
+	local output
+	fail_description="Pull request #$PR_NUMBER was closed, nothing left to test."
+	cancel_description=$fail_description
+	echo "::notice::$fail_description"
+	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh api -X POST "$repo/actions/runs/$GITHUB_RUN_ID/cancel" --silent 2>&1); then
+		echo "::error::Cancelling this run failed, failing instead. update-token needs actions: write permission to cancel it. $output"
+		exit 1
+	fi
+	wait_for_cancel
 }
 
 # Prints "<n> <commit sha>" of all lock refs, sorted by n.
@@ -568,9 +593,15 @@ take_turn() {
 		if [[ $out == *"HTTP 422"* ]]; then
 			return 1
 		fi
-		echo "::error::Creating lock ref refs/$lock_prefix/$n failed: $out"
-		echo "::error::The token needs contents: write permission."
-		exit 1
+		if [[ $out == *"Resource not accessible by integration"* ]]; then
+			echo "::error::Creating lock ref refs/$lock_prefix/$n failed: $out"
+			echo "::error::The token needs contents: write permission."
+			exit 1
+		fi
+		# A ref that was created despite the error belongs to this run, the next
+		# check finds that it already has the turn.
+		echo "Creating lock ref refs/$lock_prefix/$n failed: $out"
+		return 1
 	fi
 	# A run that saw an older lock may have recreated an old, already deleted ref
 	# number. The newest ref wins.

@@ -170,10 +170,22 @@ holder_succeeded() {
 
 @test "fails when the lock ref can't be created" {
   fail_api 403 '^POST git/refs$'
+  fail_message "Resource not accessible by integration"
   run_wait
   assert_status 1
   assert_output_contains "The token needs contents: write permission."
   assert_last_commit_status "failure|Waiting for the turn failed, see the log."
+}
+
+@test "retries when creating the lock ref fails temporarily" {
+  fail_api 502 '^POST git/refs$'
+  fail_message "unexpected end of JSON input"
+  at_tick 1 'rm "$FAKE_STATE/fail"'
+  run_wait
+  assert_status 0
+  assert_output_contains "Creating lock ref refs/boarding-gate/$FAKE_WORKFLOW/1 failed: gh: unexpected end of JSON input (HTTP 502)"
+  refute_output_contains "::error::"
+  assert_holds 1
 }
 
 # --- Queue order ---
@@ -887,6 +899,32 @@ push_run() {
   kill "$(cat "$FAKE_STATE/ticks/sleep_pid")" 2>/dev/null || true
   assert_status 130
   assert_last_commit_status "error|Branch was behind main and was rebased. The new commit starts a new run."
+}
+
+@test "update-token cancels the run of a pull request that was closed while it waited" {
+  export INPUT_REQUIRE_UP_TO_DATE=true UPDATE_TOKEN=update
+  set_behind head1 3
+  set_pr 1 '.state = "closed"'
+  fail_api 422 '^PR update-branch$'
+  fail_message "GraphQL: Could not resolve head ref 'branch1'."
+  stop_at_tick 1
+  run_wait
+  assert_status 99
+  assert_output_contains "::notice::Pull request #1 was closed, nothing left to test."
+  [ "$(count_calls '^CANCEL 100 token=update$')" -eq 1 ]
+  refute_output_contains "::error::"
+}
+
+@test "fails when the run of a closed pull request can't be cancelled" {
+  export INPUT_REQUIRE_UP_TO_DATE=true UPDATE_TOKEN=update
+  set_behind head1 3
+  set_pr 1 '.state = "closed"'
+  fail_api 422 '^PR update-branch$'
+  fail_api 403 '^POST actions/runs/100/cancel$'
+  run_wait
+  assert_status 1
+  assert_output_contains "::error::Cancelling this run failed, failing instead."
+  assert_last_commit_status "failure|Pull request #1 was closed, nothing left to test."
 }
 
 @test "update-token doesn't touch branches of forks" {
