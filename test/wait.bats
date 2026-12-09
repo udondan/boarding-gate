@@ -35,6 +35,13 @@ holder_succeeded() {
   [ "$(count_calls '^sleep')" -eq 0 ]
 }
 
+@test "the lock commit has the empty tree, not the tree of the run" {
+  run_wait
+  assert_status 0
+  [ "$(count_calls '^POST git/commits .* tree=4b825dc642cb6eb9a060e54bf8d69288fbee4904$')" -eq 1 ]
+  [ "$(count_calls '^GET git/commits/merge1$')" -eq 0 ]
+}
+
 @test "waits while the holder runs, then takes the next lock and removes the old one" {
   holder_running
   at_tick 2 'complete_run 200 failure'

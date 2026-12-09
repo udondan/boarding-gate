@@ -565,14 +565,16 @@ update_behind_branches() {
 	done < <(echo "$pulls" | jq -r "${behind_args[@]}" "$behind_query")
 }
 
-tree=""
+# Lock commits point to the empty tree, which every repository has. With a real
+# tree, for example the one of the commit of the run, GitHub refuses the lock
+# ref with HTTP 403 when the tree has other workflow files than the default
+# branch (the GITHUB_TOKEN can't add workflow changes). That happens in a
+# re-run of an older run after main changed a workflow.
+empty_tree=4b825dc642cb6eb9a060e54bf8d69288fbee4904
 # Tries to take the turn by creating lock ref n. Returns 1 if another run was
 # faster.
 take_turn() {
 	local n=$1 commit out
-	if [ -z "$tree" ]; then
-		tree=$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha) || return 1
-	fi
 	local message="boarding-gate: run $self"
 	if [ -n "${PR_NUMBER:-}" ]; then
 		message="$message, pull request $PR_NUMBER"
@@ -580,7 +582,7 @@ take_turn() {
 	# Without contents: write, retrying would only block the queue until the
 	# timeout. Other errors may be temporary, also rate limits, which can be
 	# HTTP 403 as well.
-	if ! commit=$(gh api "$repo/git/commits" -f message="$message" -f tree="$tree" --jq .sha 2>&1); then
+	if ! commit=$(gh api "$repo/git/commits" -f message="$message" -f tree="$empty_tree" --jq .sha 2>&1); then
 		if [[ $commit == *"Resource not accessible by integration"* ]]; then
 			echo "::error::Creating the lock commit failed: $commit"
 			echo "::error::The token needs contents: write permission."
