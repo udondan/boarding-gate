@@ -4,7 +4,7 @@ actionlint = "1.7.12"
 bats = "1.14.0"
 # qlty lints wait.sh and reports code smells, locally via the pre-commit hook
 # and in CI. CI installs it with qltysh/qlty-action.
-"github:qltysh/qlty" = "0.677.0"
+"github:qltysh/qlty" = "0.678.0"
 # For bashcov, which measures test coverage of wait.sh (see Gemfile).
 ruby = "4.0.10"
 # The runner's own shellcheck is older and reports differently. actionlint runs it over every `run:` block.
