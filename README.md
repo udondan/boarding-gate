@@ -2,6 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/banner-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/banner-light.webp">
   <img alt="boarding-gate: Everyone waits. The gate decides who's next." src="https://raw.githubusercontent.com/udondan/boarding-gate/main/.github/banner-light.webp">
 </picture>
 
