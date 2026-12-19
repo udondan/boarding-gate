@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.4](https://github.com/udondan/boarding-gate/compare/v1.16.3...v1.16.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* cancel the run with the token of the job instead of update-token ([#147](https://github.com/udondan/boarding-gate/issues/147)) ([13d7f92](https://github.com/udondan/boarding-gate/commit/13d7f92d48f31c193b9eebfd9b31cfed5048382f))
+
 ## [1.16.3](https://github.com/udondan/boarding-gate/compare/v1.16.2...v1.16.3) (2026-12-13)
 
 
