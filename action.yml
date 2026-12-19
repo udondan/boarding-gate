@@ -128,8 +128,9 @@ inputs:
     description: >-
       Token with actions:write, contents:write and pull-requests:read permission.
       contents:write is needed to create the lock refs under refs/boarding-gate/,
-      actions:write to cancel the run after a rebase with update-token or when its
-      pull request was closed. actions:read is enough for the rest.
+      actions:write to cancel the run after a rebase with update-token, or when
+      the rebase fails because the pull request was closed. actions:read is enough
+      for the rest.
     required: false
     default: ${{ github.token }}
 
