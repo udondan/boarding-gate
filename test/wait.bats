@@ -874,9 +874,22 @@ push_run() {
   assert_status 99
   assert_output_contains "::notice::Branch was 3 commit(s) behind main and was rebased."
   [ "$(count_calls '^PR update-branch 1 --rebase -R owner/repo token=update$')" -eq 1 ]
-  [ "$(count_calls '^CANCEL 100 token=update$')" -eq 1 ]
+  [ "$(count_calls '^CANCEL 100 token=token$')" -eq 1 ]
+  [ "$(count_calls '^CANCEL 100 token=update$')" -eq 0 ]
   refute_output_contains "::warning::"
   assert_locks
+}
+
+@test "a rebased run is cancelled with update-token when the job may not cancel it" {
+  export INPUT_REQUIRE_UP_TO_DATE=true UPDATE_TOKEN=update
+  set_behind head1 3
+  fail_api 403 '^POST actions/runs/100/cancel token=token$'
+  stop_at_tick 1
+  run_wait
+  assert_status 99
+  [ "$(count_calls '^CANCEL 100 token=update$')" -eq 1 ]
+  assert_output_contains "Cancelled this run with update-token"
+  refute_output_contains "::warning::"
 }
 
 @test "a rebased run that isn't cancelled fails after 5 minutes" {
@@ -886,6 +899,8 @@ push_run() {
   run_wait
   assert_status 1
   assert_output_contains "::warning::Cancelling this run failed"
+  assert_output_contains "The job needs actions: write permission to cancel it."
+  [ "$(count_calls '^POST actions/runs/100/cancel$')" -eq 2 ]
   assert_output_contains "::error::This run wasn't cancelled within 5 minutes, failing instead."
   # 5 minutes of the default poll-interval of 30 seconds.
   [ "$(count_calls '^sleep 30$')" -eq 10 ]
@@ -908,7 +923,7 @@ push_run() {
   assert_last_commit_status "error|Branch was behind main and was rebased. The new commit starts a new run."
 }
 
-@test "update-token cancels the run of a pull request that was closed while it waited" {
+@test "cancels the run of a pull request that was closed while it waited" {
   export INPUT_REQUIRE_UP_TO_DATE=true UPDATE_TOKEN=update
   set_behind head1 3
   set_pr 1 '.state = "closed"'
@@ -918,6 +933,20 @@ push_run() {
   run_wait
   assert_status 99
   assert_output_contains "::notice::Pull request #1 was closed, nothing left to test."
+  [ "$(count_calls '^CANCEL 100 token=token$')" -eq 1 ]
+  [ "$(count_calls '^CANCEL 100 token=update$')" -eq 0 ]
+  refute_output_contains "::error::"
+}
+
+@test "the run of a closed pull request is cancelled with update-token when the job may not cancel it" {
+  export INPUT_REQUIRE_UP_TO_DATE=true UPDATE_TOKEN=update
+  set_behind head1 3
+  set_pr 1 '.state = "closed"'
+  fail_api 422 '^PR update-branch$'
+  fail_api 403 '^POST actions/runs/100/cancel token=token$'
+  stop_at_tick 1
+  run_wait
+  assert_status 99
   [ "$(count_calls '^CANCEL 100 token=update$')" -eq 1 ]
   refute_output_contains "::error::"
 }
@@ -930,7 +959,7 @@ push_run() {
   fail_api 403 '^POST actions/runs/100/cancel$'
   run_wait
   assert_status 1
-  assert_output_contains "::error::Cancelling this run failed, failing instead."
+  assert_output_contains "::error::Cancelling this run failed, failing instead. The job needs actions: write permission to cancel it."
   assert_last_commit_status "failure|Pull request #1 was closed, nothing left to test."
 }
 

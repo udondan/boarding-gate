@@ -16,7 +16,7 @@ jobs:
   boarding-gate:
     if: github.event_name == 'pull_request' || vars.TEST_MAIN == 'true'
     permissions:
-      actions: read
+      actions: write # the run cancels itself after a rebase or when its pull request was closed
       contents: write
       pull-requests: read
       statuses: write

@@ -270,10 +270,10 @@ rebase_hint() {
 
 # Rebases the pull request branch onto the base branch with update-token, then
 # ends the run: its commit is outdated, the new commit starts a new run. The run
-# cancels itself instead of failing, so GitHub sends no "Run failed"
-# notification. Cancelling needs actions: write on update-token. Without it, the
-# concurrency group of the wait job cancels the run once the run of the new
-# commit starts. If neither cancels it within rebase_cancel_minutes, it fails.
+# cancels itself (see cancel_run) instead of failing, so GitHub sends no "Run
+# failed" notification. If that isn't allowed, the concurrency group of the wait
+# job cancels the run once the run of the new commit starts. If neither cancels
+# it within rebase_cancel_minutes, it fails.
 # Returns without doing anything when no update-token is set or the branch is
 # in a fork.
 rebase_cancel_minutes=5
@@ -294,10 +294,28 @@ update_branch() {
 	fail_description="Branch was behind $BASE_REF and was rebased. The new commit starts a new run."
 	cancel_description=$fail_description
 	echo "::notice::Branch was $behind commit(s) behind $BASE_REF and was rebased. The new commit starts a new run."
-	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh api -X POST "$repo/actions/runs/$GITHUB_RUN_ID/cancel" --silent 2>&1); then
-		echo "::warning::Cancelling this run failed, waiting for the concurrency group of the wait job to cancel it. update-token needs actions: write permission to cancel it. $output"
+	if ! cancel_run; then
+		echo "::warning::Cancelling this run failed, waiting for the concurrency group of the wait job to cancel it. $cancel_error"
 	fi
 	wait_for_cancel
+}
+
+# Cancels this run with the token of the job, which needs actions: write for it.
+# If that fails, tries it with update-token, if set: the job of an older setup
+# only has actions: read, but its update-token may have the permission. Returns 1
+# with the reason in cancel_error if neither can cancel it.
+cancel_error=""
+cancel_run() {
+	local cancel_call=(gh api -X POST "$repo/actions/runs/$GITHUB_RUN_ID/cancel" --silent)
+	if cancel_error=$("${cancel_call[@]}" 2>&1); then
+		return 0
+	fi
+	if [ -n "${UPDATE_TOKEN:-}" ] && GH_TOKEN="$UPDATE_TOKEN" "${cancel_call[@]}" 2>/dev/null; then
+		echo "Cancelled this run with update-token, since the token of the job could not. Give the job actions: write permission."
+		return 0
+	fi
+	cancel_error="The job needs actions: write permission to cancel it. $cancel_error"
+	return 1
 }
 
 # Waits rebase_cancel_minutes for this run to be cancelled, then fails it.
@@ -312,16 +330,15 @@ wait_for_cancel() {
 
 # Ends the run of a pull request that was closed while it waited, for example
 # because another pull request replaced it, and its branch was deleted. There's
-# nothing left to test. The run cancels itself with update-token instead of
-# failing, so GitHub sends no "Run failed" notification. Without actions: write
-# on update-token, it fails.
+# nothing left to test. The run cancels itself (see cancel_run) instead of
+# failing, so GitHub sends no "Run failed" notification. If that isn't allowed,
+# it fails.
 end_closed() {
-	local output
 	fail_description="Pull request #$PR_NUMBER was closed, nothing left to test."
 	cancel_description=$fail_description
 	echo "::notice::$fail_description"
-	if ! output=$(GH_TOKEN="$UPDATE_TOKEN" gh api -X POST "$repo/actions/runs/$GITHUB_RUN_ID/cancel" --silent 2>&1); then
-		echo "::error::Cancelling this run failed, failing instead. update-token needs actions: write permission to cancel it. $output"
+	if ! cancel_run; then
+		echo "::error::Cancelling this run failed, failing instead. $cancel_error"
 		exit 1
 	fi
 	wait_for_cancel
