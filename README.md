@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
-      actions: read
+      actions: write
       contents: write
       pull-requests: read
     concurrency:
@@ -116,7 +116,7 @@ jobs:
   boarding-gate:
     name: Queue
     permissions:
-      actions: read
+      actions: write
       contents: write
       pull-requests: read
       statuses: write
@@ -166,7 +166,7 @@ Pass `label-weights: ''` or `status-context: ''` under `with:` to turn them off.
 | `status-context`               |                             | Context of a commit status showing the place in the queue (see below).      |
 | `read-only`                    | `auto`                      | Wait for another run to take the turn for this run, `auto` for forks.       |
 | `run-id`                       |                             | Run to take the turn for, see [forks](#pull-requests-from-forks).           |
-| `token`                        | `github.token`              | Token with `actions: read`, `contents: write` and `pull-requests: read`.    |
+| `token`                        | `github.token`              | Token with `actions: write`, `contents: write` and `pull-requests: read`.   |
 
 ## Workflow setup
 
@@ -219,7 +219,7 @@ With branch protection requiring branches to be up to date, testing a branch tha
 
 Not every branch gets updated after a merge. release-please, for example, leaves its pull request alone when the merged commit doesn't change the changelog, so its runs would fail forever. With `update-token`, the action rebases a branch that is behind onto the base branch, and the new commit starts a new run. Pushes made with `github.token` don't start workflow runs, so `update-token` has to be a personal access token or a GitHub App token, with the permissions listed in [Permissions of update-token](#permissions-of-update-token). Branches of forks are never updated.
 
-After the rebase, the run cancels itself instead of failing, so GitHub doesn't send a "Run failed" notification for it. Cancelling needs `actions: write` on `update-token`. Without it, the `concurrency` group of the wait job (see [Workflow setup](#workflow-setup)) cancels the run once the run of the new commit starts. If neither cancels it within 5 minutes, it fails.
+After the rebase, the run cancels itself instead of failing, so GitHub doesn't send a "Run failed" notification for it. It does the same when its pull request was closed while it waited. Cancelling needs `actions: write` for the job. With `actions: read`, everything else works: if `update-token` can write Actions, it is used to cancel the run, otherwise a run of a closed pull request fails, and after a rebase the `concurrency` group of the wait job (see [Workflow setup](#workflow-setup)) cancels the run once the run of the new commit starts. If neither cancels it within 5 minutes, it fails.
 
 ```yaml
       - uses: udondan/boarding-gate@v1
@@ -256,13 +256,12 @@ A pull request without auto-merge, for example one you merge by hand, whose run 
 
 A fine-grained personal access token for `update-token` needs these repository permissions:
 
-| Permission    | Access                    | Needed for                                                                         |
-| ------------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| Contents      | Read and write            | Pushing the rebased branch.                                                        |
-| Pull requests | Read and write            | Updating the branch of a pull request.                                             |
-| Workflows     | Read and write            | Rebasing onto a base branch that changed files in `.github/workflows`.             |
-| Metadata      | Read-only                 | Required by GitHub for every token.                                                |
-| Actions       | Read and write (optional) | Cancelling the run after the rebase (see [Outdated branches](#outdated-branches)). |
+| Permission    | Access         | Needed for                                                             |
+| ------------- | -------------- | ---------------------------------------------------------------------- |
+| Contents      | Read and write | Pushing the rebased branch.                                            |
+| Pull requests | Read and write | Updating the branch of a pull request.                                 |
+| Workflows     | Read and write | Rebasing onto a base branch that changed files in `.github/workflows`. |
+| Metadata      | Read-only      | Required by GitHub for every token.                                    |
 
 Without Workflows, GitHub refuses the rebase as soon as the base branch changed a workflow file since the branch was created, and the action names the missing permission in its error or warning. Limit the token to the repository it is used in. A GitHub App token needs the same permissions, a classic personal access token the scopes `repo` and `workflow`.
 
@@ -285,7 +284,7 @@ The token needs `statuses: write`. Without it, the action logs a warning and wai
 
 ```yaml
     permissions:
-      actions: read
+      actions: write
       contents: write
       pull-requests: read
       statuses: write
@@ -325,7 +324,7 @@ jobs:
     name: Queue
     if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name != github.repository
     permissions:
-      actions: read
+      actions: write
       contents: write
       pull-requests: read
       statuses: write

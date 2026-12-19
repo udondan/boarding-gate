@@ -16,7 +16,7 @@ jobs:
   boarding-gate:
     if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name != github.repository
     permissions:
-      actions: read
+      actions: write # the run cancels itself after a rebase or when its pull request was closed
       contents: write
       pull-requests: read
       statuses: write

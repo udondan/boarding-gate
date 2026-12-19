@@ -15,7 +15,7 @@ jobs:
     if: vars.NOSTATUS == 'true'
     runs-on: ubuntu-latest
     permissions:
-      actions: read
+      actions: write # the run cancels itself after a rebase or when its pull request was closed
       contents: write
       pull-requests: read
     concurrency:

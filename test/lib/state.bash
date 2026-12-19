@@ -106,7 +106,8 @@ set_behind() {
 
 # fail_api <http code> <regex on "METHOD path">
 # Path is without repos/owner/repo/, e.g. "GET actions/runs/200". Calls with a
-# query are matched without and with it, e.g. "GET pulls?state=open".
+# query are matched without and with it, e.g. "GET pulls?state=open". To fail
+# calls with one token only, add it: "POST actions/runs/100/cancel token=token".
 # "PR update-branch" matches gh pr update-branch.
 fail_api() {
 	echo "$1 $2" >>"$FAKE_STATE/fail"
