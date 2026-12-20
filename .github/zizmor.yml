@@ -6,5 +6,5 @@ rules:
       policies:
         "actions/*": ref-pin
         "github/*": ref-pin
-        "udondan/codex-review-gate": ref-pin
+        "udondan/review-loop": ref-pin
         "*": hash-pin
