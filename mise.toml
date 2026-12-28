@@ -6,7 +6,7 @@ bats = "1.14.0"
 # and in CI. CI installs it with qltysh/qlty-action.
 "github:qltysh/qlty" = "0.682.1"
 # For bashcov, which measures test coverage of wait.sh (see Gemfile).
-ruby = "4.0.10"
+ruby = "4.1.0"
 # The runner's own shellcheck is older and reports differently. actionlint runs it over every `run:` block.
 shellcheck = "0.12.0"
 zizmor = "1.33.1"
